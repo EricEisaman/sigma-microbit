@@ -118,7 +118,13 @@ export type DeviceErrorCode =
    * been lost (e.g. after a firmware reflash). The user needs to
    * re-pair the device. Currently only detected on iOS.
    */
-  | "pairing-information-lost";
+  | "pairing-information-lost"
+  /**
+   * **BLE.** The firmware on the device does not match the hex file,
+   * so partial flashing cannot safely update it. Typical handling:
+   * prompt the user to flash the full hex over USB once, then retry.
+   */
+  | "firmware-mismatch";
 
 /**
  * Stages reported by the progress callback during connection and flashing.

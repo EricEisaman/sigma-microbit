@@ -1,0 +1,49 @@
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+      - feat/sigma-microbit-studio
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run build --workspace sigma-microbit-studio
+      - name: Verify Pages output
+        run: |
+          test -f apps/sigma-microbit/dist/index.html
+          test -f apps/sigma-microbit/dist/favicon.svg
+          test -f apps/sigma-microbit/dist/hex-files/microbit-micropython-v1.hex
+          test -f apps/sigma-microbit/dist/hex-files/microbit-micropython-v2.hex
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: apps/sigma-microbit/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
