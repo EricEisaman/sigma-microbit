@@ -116,7 +116,10 @@ export const snippetCategories: SnippetCategory[] = [
     snippets: [
       s("set variable", "score = ▮0"),
       s("change by 1", "score += ▮1"),
-      s("counter", "count = 0\nwhile True:\n    count += 1\n    display.scroll(count)▮"),
+      s(
+        "counter",
+        "count = 0\nwhile True:\n    count += 1\n    display.scroll(count)▮",
+      ),
     ],
   },
   {
@@ -189,15 +192,12 @@ export const snippetCategories: SnippetCategory[] = [
     color: "#1d4ed8",
     icon: "ƒ",
     snippets: [
-      s("define function", "def greet():\n    display.scroll(\"Hi\")▮"),
+      s("define function", 'def greet():\n    display.scroll("Hi")▮'),
       s(
         "function with parameter",
         "def show_score(score):\n    display.scroll(score)▮",
       ),
-      s(
-        "function with return",
-        "def double(value):\n    return value * 2▮",
-      ),
+      s("function with return", "def double(value):\n    return value * 2▮"),
     ],
   },
   {

@@ -137,9 +137,7 @@ export function createEmulator(
         break;
       case "internal_error":
         events.onError(
-          data.error instanceof Error
-            ? data.error.message
-            : String(data.error),
+          data.error instanceof Error ? data.error.message : String(data.error),
         );
         break;
       default:

@@ -123,8 +123,7 @@ const sigmaTheme = EditorView.theme(
       fontSize: "14.5px",
     },
     ".cm-scroller": {
-      fontFamily:
-        "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
+      fontFamily: "ui-monospace, SFMono-Regular, Menlo, Consolas, monospace",
       lineHeight: "1.65",
     },
     ".cm-gutters": {
