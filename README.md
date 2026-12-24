@@ -1,60 +1,205 @@
-# micro:bit connection library
+![σ micro:bit banner](docs/assets/sigma-microbit-banner.webp)
 
-<a href="https://microbit-foundation.github.io/microbit-connection/" class="typedoc-ignore">This documentation is best viewed on the documentation site rather than GitHub or NPM package site.</a>
+<h1 align="center">σ micro:bit</h1>
 
-A TypeScript library for connecting to micro:bit devices via USB and Bluetooth. Works in browsers (via WebUSB and Web Bluetooth) and in native iOS/Android apps (Bluetooth only, via [Capacitor](https://capacitorjs.com/)).
+<p align="center">
+  <strong>Write MicroPython in the browser. Test it in an emulator.
+  Send it to a real micro:bit over USB or Bluetooth.</strong>
+</p>
 
-[Available on NPM](https://www.npmjs.com/package/@microbit/microbit-connection). Migrating from an earlier version? See the [migration guide](https://github.com/microbit-foundation/microbit-connection/blob/main/MIGRATION.md).
+<p align="center">
+  <a href="https://github.com/EricEisaman/sigma-microbit/actions/workflows/build.yml"><img alt="build" src="https://github.com/EricEisaman/sigma-microbit/actions/workflows/build.yml/badge.svg?branch=feat%2Fsigma-microbit-studio" /></a>
+  <a href="LICENSE.md"><img alt="license MIT" src="https://img.shields.io/badge/license-MIT-312e81.svg" /></a>
+  <a href="apps/sigma-microbit"><img alt="TypeScript" src="https://img.shields.io/badge/TypeScript-5.9-3178c6.svg?logo=typescript&amp;logoColor=white" /></a>
+  <img alt="Web Bluetooth" src="https://img.shields.io/badge/Web%20Bluetooth-Send-4f46e5.svg?logo=bluetooth&amp;logoColor=white" />
+  <img alt="WebUSB" src="https://img.shields.io/badge/WebUSB-Flash-7c3aed.svg" />
+  <img alt="micro:bit V2" src="https://img.shields.io/badge/micro%3Abit-V2%20partial%20flash-0891b2.svg" />
+  <img alt="tests" src="https://img.shields.io/badge/tests-82%20passing-16a34a.svg" />
+  <img alt="Node" src="https://img.shields.io/badge/Node-%3E%3D24-339933.svg?logo=node.js&amp;logoColor=white" />
+</p>
 
-### Demo apps
+<p align="center">
+  <a href="#novel-groundbreaking-functionality">Novel functionality</a> ·
+  <a href="#how-bluetooth-send-works">Bluetooth Send</a> ·
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#the-studio">Studio</a> ·
+  <a href="#library-usage">Library</a> ·
+  <a href="#development-and-verification">Development</a> ·
+  <a href="#limitations">Limitations</a>
+</p>
 
-- [Demo app](https://microbit-connection.pages.dev/) ([source](https://github.com/microbit-foundation/microbit-connection/tree/main/apps/demo)) — WebUSB, Web Bluetooth, and Capacitor for native mobile
+σ micro:bit is a browser MicroPython studio built on a fork of the
+[Micro:bit Educational Foundation connection library](https://github.com/microbit-foundation/microbit-connection).
+Upstream web support could connect over Bluetooth but could not flash
+over Bluetooth from the browser. This fork closes that gap: a
+micro:bit V2 can receive new `main.py` code over Web Bluetooth, while
+USB remains available for V1, V2, full flashing, and recovery.
 
-### Projects using this library
+That matters when the micro:bit is not on your desk. A deployed unit
+outside the classroom, in a weather station, in a robot, or sealed in
+a project enclosure should not have to be retrieved just to change
+its program. σ micro:bit is designed so the update travels to the
+device instead.
 
-- [micro:bit CreateAI](https://github.com/microbit-foundation/ml-trainer/)
-- [micro:bit Python Editor](https://github.com/microbit-foundation/python-editor-v3/)
+## Novel, groundbreaking functionality
 
-### Platform support
+### 1. Send over Bluetooth, straight from the browser
 
-| Feature              | Web (browser) | Native (Capacitor) |
-| -------------------- | ------------- | ------------------ |
-| USB connection       | WebUSB        | Not supported      |
-| Bluetooth connection | Web Bluetooth | iOS and Android    |
-| Flash via USB        | Yes           | Not supported      |
-| Flash via Bluetooth  | Not supported | iOS and Android    |
+The headline breakthrough is **Bluetooth Send for micro:bit V2**. The
+studio performs a partial flash of only the MicroPython filesystem
+region, `0x6d000` to `0x73000` (24 KiB), instead of rewriting the
+whole firmware. Erased blocks are skipped, and a batch is
+retransmitted when the device asks for it. The result is a small,
+fast, targeted update: your code changes, the runtime stays put.
 
-## Entrypoints
+### 2. A runtime identity gate, not a leap of faith
 
-The library is split into separate entrypoints for tree-shaking. Import shared types from the root and connection-specific code from subpaths:
+Partial flashing is only safe when the code layout on the device
+matches the layout the sender expects. Before writing a single byte,
+Bluetooth Send verifies the running MicroPython runtime against the
+bundled runtime:
 
-| Import path                                   | Contents                                                                                                                   |
-| --------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- |
-| `@microbit/microbit-connection`               | Shared types and events (`ConnectionStatus`, `DeviceConnection`, `FlashOptions`, etc.)                                     |
-| `@microbit/microbit-connection/bluetooth`     | `createBluetoothConnection` and Bluetooth connection types                                                                 |
-| `@microbit/microbit-connection/usb`           | `createUSBConnection` and USB connection types                                                                             |
-| `@microbit/microbit-connection/universal-hex` | `createUniversalHexFlashDataSource` (depends on `@microbit/microbit-universal-hex`)                                        |
-| `@microbit/microbit-connection/radio-bridge`  | **Experimental.** `createRadioBridgeConnection` for radio bridge via USB. Limited service support — see JSDoc for details. |
+- bundled runtime: `micro:bit v2.1.2+0697c6d on 2023-10-30; MicroPython v1.18 on 2023-10-30`
+- runtime hash: `E627040600000000`
+- filesystem region: `0x6d000` to `0x73000`, length `0x6000`
+- layout header: `0x67ff0`
 
-## Usage
+On mismatch, Send refuses with a clear `firmware-mismatch` error. It
+never silently falls back to a full firmware update from the browser,
+and it never writes flash it cannot account for. USB is the explicit
+full-flash and recovery path.
 
-### Flash a micro:bit
+### 3. One studio, two explicit transports
 
-Instantiate a WebUSB connection using {@link @microbit/microbit-connection/usb!createUSBConnection | createUSBConnection} and use it to connect to a micro:bit.
+USB and Bluetooth are first-class, user-selected transports, not a
+hidden fallback chain. The studio shows the active transport, the
+board version when known, and the connection status, and it enables
+Bluetooth Send only when a connected V2 can actually accept it. A V1
+over Bluetooth still gets terminal and REPL access, with honest
+guidance that Send needs USB.
+
+### 4. A live terminal and REPL on both transports
+
+The terminal is not an afterthought. Over USB it speaks serial to the
+interface chip; over Bluetooth it speaks to the UART service exposed
+by the running firmware. **Run device** executes the current code in
+the REPL without flashing, Ctrl+C interrupts a running program, and
+the same terminal can target the emulator or the physical device.
+
+Underneath, a dedicated transmission layer keeps that conversation
+reliable: UTF-8 aware, byte-budget chunking (128 byte USB writes,
+20 byte Bluetooth UART writes with 8 ms pacing), an incremental
+decoder for split multi-byte characters, and cancellation when a
+transfer is abandoned. UART payloads are read with correct
+`DataView` byte offsets, so a view into a larger buffer can never
+leak neighbouring bytes into your program output.
+
+### 5. Editor, emulator, snippets, and projects in one workspace
+
+- **Editor**: CodeMirror with Python syntax highlighting and
+  micro:bit-aware autocomplete for `main.py`.
+- **Emulator**: run, stop, reset, and mute, with adjustable sensor
+  inputs, before anything touches hardware.
+- **Snippets**: insertable Python for Basic, Input, Music, LED,
+  Radio, Loops, Logic, Variables, Math, Text, Images, Pins, Serial,
+  Functions, and Lists.
+- **Projects**: named projects autosave to browser local storage,
+  with new, duplicate, delete, and download.
+- **Panels**: emulator, editor, and terminal each go fullscreen.
+
+### 6. A device core built to be tested without hardware
+
+USB and Bluetooth connections are injected into a transport-agnostic
+device core, so the exact code that drives a real micro:bit also
+runs against fake USB and Bluetooth transports in tests. The suite
+covers transmission queues, status and error forwarding,
+MicroPython layout parsing, partial-flash packet flow, batch
+retransmission, mismatched-runtime refusal, and missing-service
+pairing guidance: 62 studio tests and 20 library tests.
+
+## How Bluetooth Send works
+
+1. Put the micro:bit V2 in pairing mode: hold **A + B**, tap reset,
+   and release when the pattern appears.
+2. In the studio, choose **Bluetooth** and connect. The partial
+   flashing and Nordic Secure DFU services are requested up front, so
+   the browser permission covers the whole Send flow.
+3. Press **Send**. The studio verifies the running MicroPython
+   runtime identity before writing anything.
+4. Only the MicroPython filesystem region is written, skipping erased
+   blocks and retransmitting any batch the device requests again.
+5. The application processor reboots into your new `main.py`.
+
+> [!IMPORTANT]
+> Flashing reboots the application processor, so the Bluetooth
+> connection drops after Send. Reconnect to use the terminal and
+> REPL. If the runtime does not match, Send refuses and writes
+> nothing; use USB to install the bundled MicroPython first.
+
+## Platform support
+
+| Capability             | USB (WebUSB) | Bluetooth (Web Bluetooth) |
+| ---------------------- | ------------ | ------------------------- |
+| Connect                | V1 and V2    | V1 and V2                 |
+| Terminal and REPL      | Yes          | Yes, via UART service     |
+| Send `main.py`         | V1 and V2    | V2 partial flash          |
+| Full firmware flash    | Yes          | No, by design             |
+| Recovery path          | Yes          | Use USB                   |
+| Native iOS and Android | Library only | Library via Capacitor     |
+
+## Quick start
+
+Prerequisites: Node.js 24 or newer, npm 11.18 or newer, and a
+Chromium-based browser with WebUSB and Web Bluetooth. Device access
+requires a secure context, so use `localhost` or HTTPS.
+
+```bash
+npm ci
+npm run dev --workspace sigma-microbit-studio
+```
+
+Open <http://localhost:5173>, write Python, run it in the emulator,
+then choose **USB** or **Bluetooth**, connect, and press **Send**.
+
+For a first Bluetooth Send, install the bundled MicroPython over USB
+once, then put the V2 in pairing mode (hold **A + B**, tap reset,
+release when the pattern appears) and connect over Bluetooth. After
+that, code updates travel over the air and USB becomes the recovery
+path instead of the routine.
+
+### Keyboard shortcuts
+
+| Shortcut             | Action                    |
+| -------------------- | ------------------------- |
+| Ctrl + Enter         | Run in emulator           |
+| Ctrl + Shift + Enter | Run in device REPL        |
+| Ctrl + Shift + S     | Send to micro:bit         |
+| Ctrl + S             | Download project          |
+| Ctrl + C in terminal | Interrupt running program |
+
+## Library usage
+
+This repository is also the connection library the studio is built
+on, forked from
+[`@microbit/microbit-connection`](https://www.npmjs.com/package/@microbit/microbit-connection).
+Entrypoints are split for tree-shaking:
+
+| Import path                                   | Contents                                                    |
+| --------------------------------------------- | ----------------------------------------------------------- |
+| `@microbit/microbit-connection`               | Shared types and events, including `DeviceError`            |
+| `@microbit/microbit-connection/bluetooth`     | `createBluetoothConnection` and Bluetooth types             |
+| `@microbit/microbit-connection/usb`           | `createUSBConnection` and USB types                         |
+| `@microbit/microbit-connection/universal-hex` | `createUniversalHexFlashDataSource` for V1 and V2 hex files |
+| `@microbit/microbit-connection/radio-bridge`  | Experimental radio bridge connection via USB                |
+
+Flash over USB with a universal hex:
 
 ```ts
 import { createUSBConnection } from "@microbit/microbit-connection/usb";
+import { createUniversalHexFlashDataSource } from "@microbit/microbit-connection/universal-hex";
 
 const usb = createUSBConnection();
 await usb.connect();
-
-console.log("Connection status: ", usb.status); // "Connected"
-```
-
-Flash a universal hex that supports both V1 and V2:
-
-```ts
-import { createUniversalHexFlashDataSource } from "@microbit/microbit-connection/universal-hex";
 
 await usb.flash(createUniversalHexFlashDataSource(universalHexString), {
   partial: true,
@@ -64,61 +209,7 @@ await usb.flash(createUniversalHexFlashDataSource(universalHexString), {
 });
 ```
 
-This code will also work for non-universal hex files so is a good default for unknown hex files.
-
-Alternatively, you can create and flash a hex for a specific micro:bit version by providing a function that takes a {@link @microbit/microbit-connection!BoardVersion} and returns a hex.
-This can reduce download size or help integrate with APIs that produce a hex for a particular device version.
-This example uses the [@microbit/microbit-fs library](https://microbit-foundation.github.io/microbit-fs/) which can return a hex based on board id.
-
-```ts
-import { MicropythonFsHex, microbitBoardId } from "@microbit/microbit-fs";
-
-const micropythonFs = new MicropythonFsHex([
-  { hex: microPythonV1HexFile, boardId: microbitBoardId.V1 },
-  { hex: microPythonV2HexFile, boardId: microbitBoardId.V2 },
-]);
-// Add files to MicroPython file system here (omitted for simplicity)
-// Flash the device
-await usb.flash(
-  async (boardVersion) => {
-    return micropythonFs.getIntelHex(microbitBoardId[boardVersion]);
-  },
-  {
-    partial: true,
-    progress: (stage, percentage) => {
-      console.log(stage, percentage);
-    },
-  },
-);
-```
-
-#### Post-flash connection state
-
-The connection state after flashing differs between USB and Bluetooth because they connect to different parts of the micro:bit hardware:
-
-- **USB** connects to the **interface chip** (running DAPLink firmware), which is separate from the application processor that runs user code. Flashing does not affect the interface chip, so the USB connection remains in `"Connected"` state and serial communication is automatically reinitialised.
-
-- **Bluetooth** connects directly to the **application processor** (the Nordic nRF51/nRF52 running the user's program and BLE stack). This processor reboots after flashing, so the Bluetooth connection is necessarily lost. The connection is always left in `"Disconnected"` state and callers must call `connect()` again after flashing.
-
-#### Tab visibility and the Paused state
-
-By default, a USB connection is automatically paused when the browser tab becomes hidden and reconnected when the tab becomes visible again. This frees the USB interface for other tabs or processes while the user isn't looking at the page. During this time the connection status is `"Paused"`.
-
-If reconnection fails when the tab becomes visible again (for example, because another process has claimed the USB interface), the connection transitions to `"Disconnected"`.
-
-To disable this behaviour, pass `pauseOnHidden: false`:
-
-```ts
-const usb = createUSBConnection({ pauseOnHidden: false });
-```
-
-For more examples see the [demo app source](https://github.com/microbit-foundation/microbit-connection/tree/main/apps/demo/src).
-
-### Connect via Bluetooth
-
-By default, the micro:bit's Bluetooth service is not enabled. Visit our [Bluetooth tech site page](https://tech.microbit.org/bluetooth/) to download a hex file that would enable the bluetooth service.
-
-Instantiate a Bluetooth connection using {@link @microbit/microbit-connection/bluetooth!createBluetoothConnection | createBluetoothConnection} class and use it to connect to a micro:bit.
+Connect over Bluetooth:
 
 ```ts
 import { createBluetoothConnection } from "@microbit/microbit-connection/bluetooth";
@@ -129,76 +220,116 @@ await bluetooth.connect();
 console.log("Connection status: ", bluetooth.status); // "Connected"
 ```
 
-For more examples see the [demo app source](https://github.com/microbit-foundation/microbit-connection/tree/main/apps/demo/src).
+Two behaviours are worth knowing before you build on the library:
 
-### Error handling
-
-Methods that interact with device features (reading sensors, writing to LEDs, serial communication, etc.) throw a {@link @microbit/microbit-connection!DeviceError | DeviceError} with code `"not-connected"` if called without an active connection:
+- **Post-flash state differs by transport.** USB talks to the
+  interface chip, so it stays connected and serial is reinitialised.
+  Bluetooth talks to the application processor, which reboots after
+  flashing, so the connection ends `Disconnected` and callers must
+  reconnect.
+- **Errors are typed.** Device methods throw `DeviceError` with a
+  machine-readable `code`, including `not-connected` and, new in this
+  fork, `firmware-mismatch` when a Bluetooth partial flash is refused
+  because the running runtime does not match the expected layout.
 
 ```ts
 import { DeviceError } from "@microbit/microbit-connection";
 
 try {
-  const data = await bluetooth.getAccelerometerData();
+  await bluetooth.flash(dataSource, { partial: true, progress });
 } catch (e) {
-  if (e instanceof DeviceError && e.code === "not-connected") {
-    console.log("Connect to a micro:bit first");
+  if (e instanceof DeviceError && e.code === "firmware-mismatch") {
+    console.log("Install the matching MicroPython over USB first.");
   }
 }
 ```
 
-## Known limitations
+## Repository map
 
-### Bluetooth
-
-### Open link security mode hex file already on micro:bit
-
-Open link hex files are not common. The most common source is the micro:bit CreateAI. Known issues:
-
-- **iOS DFU classroom collision risk with open-link firmware**: When performing DFU on iOS with open-link security firmware (no bonding), the Nordic DFU library scans for the bootloader by DFU service UUID and connects to the first matching device. If multiple micro:bits are in bootloader mode simultaneously, the wrong device could be targeted. This does not affect bonded firmware (where the bootloader uses whitelist-filtered advertising) or Android (which reconnects by MAC address).
-
-- **V1 Android PIN dialog with open-link firmware**: On Android with micro:bit V1, calling `createBond` triggers a passkey entry dialog because the V1 DAL declares `IO_CAPS_DISPLAY_ONLY` even in open-link mode. The micro:bit displays a PIN that the user must enter. This is a bug in the V1 DAL (V2 correctly uses `IO_CAPS_NONE`). There is no BLE-visible indicator of the security mode, so the library cannot detect this situation to avoid it. On V2 you get a harmless (but somewhat pointless) "just works" pairing dialog.
-
-### No suitable services on the micro:bit to flash
-
-- **Hex with no partial flashing or DFU control service (V1)**: Some older CreateAI data-collection hex files for micro:bit V1 fall into this category. There's nothing that can be done via Bluetooth. Workaround: flash via WebUSB or drag and drop from a computer. The equivalent V2 hex does have the Secure DFU service (but not partial flashing) which we support.
-
-## Hardware testing
-
-The [hardware test app](https://github.com/microbit-foundation/microbit-connection/tree/main/apps/hardware-test) is a human-in-the-loop test runner for USB flashing. It covers partial and full flash, flash fallback paths, serial data integrity after flash, and reconnection after unplug. Run it with:
-
-```bash
-cd apps/hardware-test
-npm run dev
+```text
+apps/
+  sigma-microbit/          σ micro:bit studio (editor, emulator, terminal)
+    src/device-core.ts     transport-agnostic USB and Bluetooth device core
+    src/transmission.ts    UTF-8 chunking, pacing, and REPL primitives
+    tests/                 studio unit tests with fake transports
+  demo/                    upstream demo app with Capacitor support
+  hardware-test/           upstream human-in-the-loop USB test runner
+packages/
+  microbit-connection/     connection library (USB, Bluetooth, flashing)
+    src/bluetooth/flashing/
+      flashing-micropython.ts   MicroPython layout and runtime identity
+      flashing-partial.ts       partial-flash packet flow
+docs/
+  assets/                  README banner and media
+hex-files/                 bundled MicroPython hex files for V1 and V2
 ```
 
-The tests prompt you for physical actions (plugging/unplugging) and verify the results automatically.
+## Development and verification
+
+```bash
+npm ci
+
+# Studio
+npm run dev --workspace sigma-microbit-studio
+npm run test --workspace sigma-microbit-studio
+npm run typecheck --workspace sigma-microbit-studio
+npm run build --workspace sigma-microbit-studio
+
+# Library
+npm run build:lib
+npm test
+
+# Whole repository
+npm run format:check
+npm run lint
+npm run typecheck
+```
+
+Automated verification on 2026-12-23: Prettier, ESLint with zero
+warnings, TypeScript typecheck, 62 studio tests, 20 library tests,
+and the production studio build all pass.
+
+> [!WARNING]
+> Physical-device verification is still pending. Real USB and
+> Bluetooth connect, terminal, REPL, Send, restart, and reconnect
+> behaviour, including a V2 whose running MicroPython does not match
+> the bundled runtime, must be tested on hardware before either path
+> is described as verified. See
+> [apps/sigma-microbit/NOTES.md](apps/sigma-microbit/NOTES.md).
+
+## Limitations
+
+- **Bluetooth Send is V2 only.** V1 gets Bluetooth terminal and REPL;
+  Send on V1 needs USB.
+- **The runtime must match.** Bluetooth Send updates `main.py` only
+  when the running MicroPython matches the bundled runtime. Anything
+  else is refused, never forced.
+- **Pairing mode is required** for Bluetooth Send, so the partial
+  flashing service is exposed: hold **A + B**, tap reset, release
+  when the pattern appears.
+- **Reconnect after Send.** Flashing reboots the application
+  processor and drops the Bluetooth connection.
+- **Browser support** follows WebUSB and Web Bluetooth: a
+  Chromium-based browser in a secure context.
+- **The emulator** loads from the micro:bit Python simulator service
+  and needs an internet connection.
+
+## Upstream and attribution
+
+σ micro:bit is a fork of
+[microbit-foundation/microbit-connection](https://github.com/microbit-foundation/microbit-connection),
+the library behind the micro:bit Python Editor and CreateAI. The
+studio, Bluetooth Send, runtime identity gate, transmission layer,
+and device core are new in this fork. Upstream documentation lives
+at <https://microbit-foundation.github.io/microbit-connection/>.
 
 ## License
 
-This software is under the MIT open source license.
+MIT, as upstream. See [LICENSE.md](LICENSE.md).
 
-[SPDX-License-Identifier: MIT](https://github.com/microbit-foundation/microbit-connection/blob/main/LICENSE.md)
+The micro:bit code of conduct applies to participation in this
+project: <https://microbit.org/safeguarding/>
 
-We use dependencies via the NPM registry as specified by the package.json file under common Open Source licenses.
-
-Full details of each package can be found by running `license-checker`:
-
-```bash
-$ npx license-checker --direct --summary --production
-```
-
-Omit the flags as desired to obtain more detail.
-
-## Code of conduct
-
-Trust, partnership, simplicity and passion are our core values we live and
-breathe in our daily work life and within our projects. Our open-source
-projects are no exception. We have an active community which spans the globe
-and we welcome and encourage participation and contributions to our projects
-by everyone. We work to foster a positive, open, inclusive and supportive
-environment and trust that our community respects the micro:bit code of
-conduct. Please see our [code of conduct](https://microbit.org/safeguarding/)
-which outlines our expectations for all those that participate in our
-community and details on how to report any concerns and what would happen
-should breaches occur.
+<p align="center">
+  <strong>σ</strong> · write it here, run it out there
+</p>

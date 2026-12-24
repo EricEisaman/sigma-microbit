@@ -1,0 +1,22 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "paths": {
+      "@microbit/microbit-connection": [
+        "../../packages/microbit-connection/src/index.ts"
+      ],
+      "@microbit/microbit-connection/bluetooth": [
+        "../../packages/microbit-connection/src/bluetooth/index.ts"
+      ],
+      "@microbit/microbit-connection/usb": [
+        "../../packages/microbit-connection/src/usb/index.ts"
+      ],
+      "@microbit/microbit-connection/universal-hex": [
+        "../../packages/microbit-connection/src/universal-hex/index.ts"
+      ]
+    }
+  },
+  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts"]
+}

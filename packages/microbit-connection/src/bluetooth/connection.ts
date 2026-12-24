@@ -1061,6 +1061,8 @@ class MicrobitBluetoothConnectionImpl
       profile.ioPin.id,
       profile.led.id,
       profile.magnetometer.id,
+      profile.nordicSecureDfu.id,
+      profile.partialFlashing.id,
       profile.temperature.id,
       profile.uart.id,
     ];

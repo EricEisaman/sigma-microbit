@@ -1,5 +1,5 @@
 import { BleClient } from "@capacitor-community/bluetooth-le";
-import { Service } from "../device-wrapper.js";
+import type { Service } from "../device-wrapper.js";
 import { profile } from "../profile.js";
 import {
   TypedServiceEvent,
@@ -28,7 +28,11 @@ export class UARTService implements Service {
           profile.uart.characteristics.tx.id,
           (value: DataView) => {
             this.dispatchTypedEvent("uartdata", {
-              value: new Uint8Array(value.buffer),
+              value: new Uint8Array(
+                value.buffer,
+                value.byteOffset,
+                value.byteLength,
+              ).slice(),
             });
           },
         );
@@ -59,7 +63,8 @@ export class UARTService implements Service {
   }
 
   async writeData(value: Uint8Array): Promise<void> {
-    const dataView = new DataView(value.buffer);
+    const exactValue = value.slice();
+    const dataView = new DataView(exactValue.buffer);
     await BleClient.writeWithoutResponse(
       this.deviceId,
       profile.uart.id,

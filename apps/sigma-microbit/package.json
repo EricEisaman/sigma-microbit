@@ -1,0 +1,40 @@
+{
+  "name": "sigma-microbit-studio",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "npm run copy-hex && tsc --noEmit && vite build",
+    "copy-hex": "mkdir -p public/hex-files && cp ../../hex-files/microbit-micropython-v1.hex ../../hex-files/microbit-micropython-v2.hex public/hex-files/",
+    "dev": "npm run copy-hex && vite --host 0.0.0.0 --port 5173",
+    "preview": "vite preview --host 0.0.0.0 --port 4173",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@capacitor-community/bluetooth-le": "^8.0.0",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/filesystem": "^8.0.0",
+    "@codemirror/autocomplete": "^6.20.4",
+    "@codemirror/lang-python": "^6.2.1",
+    "@codemirror/language": "^6.13.1",
+    "@codemirror/state": "^6.7.6",
+    "@codemirror/view": "^6.44.3",
+    "@lezer/highlight": "^1.2.5",
+    "@microbit/capacitor-community-nordic-dfu": "^8.0.0-microbit.3",
+    "@microbit/microbit-connection": "*",
+    "@microbit/microbit-fs": "^0.11.0",
+    "@xterm/addon-fit": "^0.11.0",
+    "@xterm/xterm": "^6.0.0",
+    "codemirror": "^6.0.2"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.10",
+    "@vitest/coverage-v8": "^4.0.0",
+    "typescript": "~5.9.0",
+    "vite": "^6.4.6",
+    "vitest": "^4.0.0"
+  }
+}
