@@ -18,6 +18,7 @@
     "build": "npm run build:lib && npm run build -w @microbit/microbit-connection-demo",
     "build:lib": "npm run build -w @microbit/microbit-connection",
     "dev": "npm run dev -w @microbit/microbit-connection-demo",
+    "dev:sigma-microbit": "npm run dev -w sigma-microbit-studio",
     "test": "npm run test -w @microbit/microbit-connection",
     "ci": "npm run build && npm run typecheck && npm run lint && npm run test",
     "typecheck": "npm run typecheck --workspaces --if-present",
@@ -29,6 +30,7 @@
   "devDependencies": {
     "@microbit/eslint-config": "^0.3.0",
     "eslint": "^10.9.1",
-    "prettier": "3.3.2"
+    "prettier": "3.3.2",
+    "sharp": "^0.35.6"
   }
 }
