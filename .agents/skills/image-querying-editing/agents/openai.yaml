@@ -1,0 +1,3 @@
+interface:
+  display_name: "Image Querying and Editing"
+  short_description: "Query and edit images with Sharp"

@@ -1,65 +1,98 @@
-# microbit-connection
+# Sigma Microbit
 
-TypeScript library for connecting to BBC micro:bit devices via USB and Bluetooth (BLE), including partial and full (DFU) flashing. Published as `@microbit/microbit-connection` on NPM.
+Sigma Microbit is our retained copy and purposeful divergence
+from upstream microbit-connection. The product surface is the
+Studio in apps/sigma-microbit. Upstream are core developers of
+de facto firmware and APIs. Cherry-pick selectively. Never
+blanket-pull upstream unless the user explicitly asks.
 
-## Monorepo structure
+## Read first
 
-npm workspaces monorepo:
+- GLOSSARY.md: domain vocabulary. Use its terms exactly.
+- docs/agents/domain.md: how to consume domain docs and ADRs.
+- docs/agents/issue-tracker.md: tracker is EricEisaman/sigma-microbit.
+- docs/agents/triage-labels.md: canonical triage label mapping.
+- .agents/skills/ask-matt/SKILL.md: which skill flow fits.
 
-- **`packages/microbit-connection/`** — The library. Dual ESM + CJS build.
-- **`apps/demo/`** — Vite + React demo app with Capacitor support for mobile.
-- **`third-party/`** — Vendored dependencies (patched dapjs).
+## Surfaces
+
+- apps/sigma-microbit: Studio. Default scope for product work
+  unless the task explicitly names another surface.
+- packages/microbit-connection: retained upstream library for
+  USB, Bluetooth, radio bridge, and flashing.
+- apps/demo: upstream demo. Reference only unless named.
+- apps/hardware-test: hardware checks. Physical results only
+  count when a real micro:bit test passes.
+- third-party: vendored dependencies. Do not edit casually.
+
+## Studio source
+
+- src/main.ts and src/editor.ts: Studio shell and editing.
+- src/emulator.ts: Emulator and Emulator Board behavior.
+- src/snippets.ts: Snippet Categories, including Music and Radio.
+- src/device-core.ts: Device Core, Transport, Send, Run Device.
+- src/projects.ts: Project Store and Active Project.
+- src/terminal.ts: Terminal and Terminal Target.
+- tests/: Studio tests. Add tests at the highest useful seam.
 
 ## Commands
 
-```
-npm run build:lib        # Build the library (ESM + CJS)
-npm run build            # Build everything (lib + demo)
-npm run dev              # Run demo app dev server
-npm test                 # Run tests (vitest)
-npm run format           # Prettier format
-npm run format:check     # Prettier check
-npm run docs             # Generate TypeDoc docs
-```
+Studio commands run from apps/sigma-microbit, or with the
+workspace selector sigma-microbit-studio from the root.
+From the root, npm run dev:sigma-microbit starts the
+Studio dev server on port 5173.
 
-From the library package directory (`packages/microbit-connection/`):
+- npm run dev: Studio dev server on port 5173.
+- npm run test: Studio tests once.
+- npm run typecheck: Studio TypeScript check.
+- npm run build: copy hex files, typecheck, Vite build.
 
-- `npx vitest run` — Run tests once
-- `npx vitest` — Run tests in watch mode
+Root commands are upstream-shaped. Root dev, build, and test
+target the demo and library, not the Studio. Root typecheck
+runs every workspace that defines it. Root lint and
+format:check cover the repo. Do not claim Studio verification
+from root dev, build, or test alone.
 
-## Key source areas
+## Reference and sequencing
 
-The library source is in `packages/microbit-connection/src/`:
+- Microsoft MakeCode is the MakeCode Reference: inspiration
+  for behavior and interaction, including Dual Emulator
+  patterns. It is not code to copy wholesale.
+- Audio, sound, and music upgrades come before radio work.
+  Music Category, Melody, Tone, Tempo, and Sound Level are
+  glossary terms, not loose synonyms.
+- Radio work is separate. Radio Code requires a Dual Emulator
+  with two Emulator Boards: Same-Code Pair by default, and
+  Paired Projects for different code side by side.
+- Never describe Send, Run Device, Transport, or radio paths
+  as verified until a Physical-Device Test passes.
 
-- **Connection types**: `usb.ts` (WebUSB), `bluetooth.ts` (Web Bluetooth), `usb-radio-bridge.ts` (radio bridge via USB)
-- **Flashing**: `flashing/` directory — `flashing-partial.ts` (partial flash over BLE/USB), `flashing-full.ts` (full flash), `nordic-dfu.ts` (DFU via Capacitor plugin), `flashing-v1.ts` (V1-specific)
-- **BLE services**: `accelerometer-service.ts`, `button-service.ts`, `uart-service.ts`, `led-service.ts`, `magnetometer-service.ts`, `dfu-service.ts`, `partial-flashing-service.ts`, `device-information-service.ts`
-- **Shared**: `device.ts` (core types/interfaces), `events.ts` (typed event target), `bluetooth-profile.ts` (UUIDs), `board-id.ts`
+## Agent workflow
 
-## Architecture notes
+- Work on a feature/my-feature branch. Prove the work worthy
+  before push, pull request, review, and merge into main.
+- The issue tracker pattern is load-bearing. Specs, tickets,
+  blocking edges, triage labels, and frontier work follow
+  docs/agents/issue-tracker.md and triage-labels.md.
+- Never file Sigma Microbit issues into upstream trackers.
+  The only issue target is EricEisaman/sigma-microbit.
+- grill-me and implement-spec are first-class patterns, not
+  optional extras. Use ask-matt when the flow is unclear.
+- Author helper scripts in scripts/ when a step is repeated,
+  fragile, dense, hard to verify, or reusable. Index every
+  helper in scripts/README.md and use it when appropriate.
+- When guiding the user in Codespaces, use the
+  codespaces-safe-command-blocks skill: one paste-ready block
+  at a time, then wait for complete output.
 
-- Factory functions (`createWebUSBConnection`, `createWebBluetoothConnection`, `createRadioBridgeConnection`) are the public API entry points
-- Capacitor platform support: native BLE via `@capacitor-community/bluetooth-le`, native DFU via `@microbit/capacitor-community-nordic-dfu` (from `../nordic-dfu/`). These are peer dependencies.
-- `Capacitor.isNativePlatform()` is used to branch between web and native code paths.
+## Retained upstream library
 
-## Related projects
+packages/microbit-connection keeps the upstream shape: factory
+functions for WebUSB, Web Bluetooth, and radio bridge are the
+public entry points. Flashing, BLE services, board identity,
+and Capacitor branches live there. Touch that package only
+when the task names it or Studio work truly requires it.
 
-Note: these paths rely on an {org}/{repo} scheme for checkouts that might not hold for all developers. If projects are not available then ask the user.
-
-### Capacitor plugins
-
-- **`../nordic-dfu/`** — Capacitor plugin wrapping the Nordic DFU libraries (iOS: iOSDFULibrary, Android: Android-DFU-Library). The iOS plugin code (`ios/Plugin/Plugin.swift`) configures the DFU initiator.
-
-### Native apps (reference implementations)
-
-- **`../microbit-ios/`** — The official micro:bit iOS app. Its DFU flow in `Source/irmLink.m` (lines ~3810-3885) is the reference for how DFU should work on iOS. The bundled `Pods/iOSDFULibrary/` contains the iOS DFU library source, useful for understanding scan/reconnect behaviour.
-- **`../microbit-android/`** — The official micro:bit Android app. Its DFU setup in `app/src/main/java/.../ProjectActivity.java` is the reference for Android DFU options.
-
-### Firmware and bootloader
-
-- **`../v2-bootloader/`** — micro:bit V2 bootloader. Key files:
-  - `bootloader/microbit/config/sdk_config.h` — build config (`NRF_DFU_BLE_REQUIRES_BONDS`, `NRF_DFU_BLE_ADV_NAME`)
-  - `nRF5SDK_mods/components/libraries/bootloader/ble_dfu/nrf_dfu_ble.c` — BLE transport with micro:bit-specific runtime patches (peer data validation, write permission downgrade, advertising name handling)
-  - `bootloader/main.c` — DFU observer and LED display symbols
-- **`../../lancaster-university/codal-microbit-v2/`** — micro:bit V2 runtime (CODAL). BLE stack configuration in `source/bluetooth/MicroBitBLEManager.cpp`.
-- **`../../lancaster-university/microbit-dal/`** — micro:bit V1 runtime (DAL).
+Related upstream checkouts may not exist beside this repo.
+Ask the user before relying on sibling paths for Capacitor
+plugins, native apps, bootloader, CODAL, or DAL reference.

@@ -15,3 +15,6 @@ hex-files
 packages/microbit-connection/examples
 package-lock.json
 *.hex
+
+# Agent skills are instruction files, not app source
+.agents

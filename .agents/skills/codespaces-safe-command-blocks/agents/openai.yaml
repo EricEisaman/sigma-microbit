@@ -1,0 +1,3 @@
+interface:
+  display_name: "Codespaces Safe Command Blocks"
+  short_description: "One safe paste-ready block at a time"

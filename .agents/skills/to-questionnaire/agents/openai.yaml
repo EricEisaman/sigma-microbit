@@ -1,0 +1,5 @@
+interface:
+  display_name: "To Questionnaire"
+  short_description: "Write questions for the person who knows"
+policy:
+  allow_implicit_invocation: false
