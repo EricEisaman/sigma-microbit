@@ -10,6 +10,8 @@ blanket-pull upstream unless the user explicitly asks.
 
 - GLOSSARY.md: domain vocabulary. Use its terms exactly.
 - docs/agents/domain.md: how to consume domain docs and ADRs.
+- docs/specs/global.md: product agreement anchor. Feature
+  specs must agree with it before ready-for-agent.
 - docs/agents/issue-tracker.md: tracker is EricEisaman/sigma-microbit.
 - docs/agents/triage-labels.md: canonical triage label mapping.
 - .agents/skills/ask-matt/SKILL.md: which skill flow fits.
@@ -76,6 +78,11 @@ from root dev, build, or test alone.
   docs/agents/issue-tracker.md and triage-labels.md.
 - Never file Sigma Microbit issues into upstream trackers.
   The only issue target is EricEisaman/sigma-microbit.
+- Spec compliance pathway: when a feature spec is requested
+  or changed, read docs/specs/global.md, reconcile feature
+  spec with global spec, README, AGENTS, GLOSSARY, domain
+  docs, and do not mark ready-for-agent while conflicts or
+  glossary gaps remain.
 - grill-me and implement-spec are first-class patterns, not
   optional extras. Use ask-matt when the flow is unclear.
 - Author helper scripts in scripts/ when a step is repeated,

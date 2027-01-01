@@ -155,7 +155,7 @@ requires a secure context, so use `localhost` or HTTPS.
 
 ```bash
 npm ci
-npm run dev --workspace sigma-microbit-studio
+npm run dev:sigma-microbit
 ```
 
 Open <http://localhost:5173>, write Python, run it in the emulator,
@@ -261,6 +261,8 @@ packages/
       flashing-partial.ts       partial-flash packet flow
 docs/
   assets/                  README banner and media
+  agents/                  agent workflow and domain docs
+  specs/                   global spec and feature specs
 hex-files/                 bundled MicroPython hex files for V1 and V2
 ```
 
@@ -270,7 +272,7 @@ hex-files/                 bundled MicroPython hex files for V1 and V2
 npm ci
 
 # Studio
-npm run dev --workspace sigma-microbit-studio
+npm run dev:sigma-microbit
 npm run test --workspace sigma-microbit-studio
 npm run typecheck --workspace sigma-microbit-studio
 npm run build --workspace sigma-microbit-studio

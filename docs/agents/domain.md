@@ -11,6 +11,8 @@ domain documentation when exploring the codebase.
   proceed silently and create decisions lazily.
 - AGENTS.md for surfaces, commands, and upstream boundary.
 - docs/agents/issue-tracker.md before specs or tickets.
+- docs/specs/global.md before feature specs. Feature specs
+  must agree with global spec before ready-for-agent.
 
 There is no GLOSSARY-MAP.md and no multi-context split. Do
 not invent contexts for apps/demo or the retained library.
@@ -23,6 +25,7 @@ GLOSSARY.md
 AGENTS.md
 docs/adr/ decisions, when they exist
 docs/agents/ tracker, labels, domain consumption
+docs/specs/ global spec and feature specs
 apps/sigma-microbit/ Studio, default product surface
 packages/microbit-connection/ retained upstream library
 
@@ -62,3 +65,10 @@ decision, then state why reopening may be worth it.
 
 Example shape: Contradicts ADR-0007, but worth reopening
 because the Studio surface changed the constraint.
+
+## Flag spec conflicts
+
+If feature spec conflicts with docs/specs/global.md, surface
+conflict explicitly and reconcile global spec, feature spec,
+README, AGENTS, GLOSSARY, and domain docs before
+ready-for-agent.
