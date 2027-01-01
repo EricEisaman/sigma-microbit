@@ -263,6 +263,7 @@ docs/
   assets/                  README banner and media
   agents/                  agent workflow and domain docs
   specs/                   global spec and feature specs
+  adr/                     architecture decision records
 hex-files/                 bundled MicroPython hex files for V1 and V2
 ```
 

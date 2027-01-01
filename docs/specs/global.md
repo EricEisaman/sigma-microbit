@@ -6,25 +6,25 @@ Status: active agreement anchor.
 
 This global spec records product invariants that every feature
 spec must agree with. It does not replace README.md, AGENTS.md,
-GLOSSARY.md, or docs/agents/domain.md.
+GLOSSARY.md, docs/agents/domain.md, or docs/adr/.
 
 README.md is the public overview. AGENTS.md is agent workflow.
-GLOSSARY.md is domain vocabulary. This file is the product
-agreement anchor.
+GLOSSARY.md is domain vocabulary. ADRs record architecture
+decisions. This file is the product agreement anchor.
 
 ## Spec agreement rule
 
 Whenever a feature spec is requested or changed, the feature
-spec, this global spec, README.md, AGENTS.md, GLOSSARY.md, and
-docs/agents/domain.md must be brought into agreement on the
-same branch.
+spec, this global spec, README.md, AGENTS.md, GLOSSARY.md,
+docs/agents/domain.md, and touching ADRs must be brought into
+agreement on the same branch.
 
-If a feature spec conflicts with this global spec, the conflict
-must be resolved explicitly before the feature spec is
-ready-for-agent.
+If a feature spec conflicts with this global spec or a
+touching ADR, conflict must be resolved explicitly before
+the feature spec is ready-for-agent.
 
-Resolution means updating the global spec, updating the feature
-spec, or recording a deliberate supersession with rationale.
+Resolution means updating global spec, feature spec, or ADR,
+or recording deliberate supersession with rationale.
 Silent drift is not allowed.
 
 ## Product invariants
@@ -34,6 +34,10 @@ Silent drift is not allowed.
 - MakeCode Reference behavior may inspire capability and
   interaction. Studio does not become a block editor or a
   JavaScript API surface.
+- Studio architecture is strict MVC and strict event
+  driven, with no timeouts. State changes flow through
+  events, not timeout polling.
+  See [ADR 0001](../adr/0001-strict-mvc-event-driven-no-timeouts.md).
 - Beginner-first authoring is the standard. A total noob
   should reach first success fast, preview before inserting
   generated code when preview is possible, and see readable
@@ -49,7 +53,7 @@ Silent drift is not allowed.
 - USB is the explicit full flash and recovery path.
 - Audio, sound, and music upgrades come before radio work.
 - Radio work is separate and requires Dual Emulator behavior.
-- Never describe Send, Run Device, Transport, radio, speaker,
+- Never describe Send, Run Device, Transport, radio, Speaker,
   microphone, or other hardware paths as verified until a
   Physical-Device Test passes.
 - GLOSSARY.md terms are used exactly. A missing concept is a
@@ -86,6 +90,6 @@ test alone.
 
 ## Feature spec index
 
-| Feature spec                             | Status             |
-| ---------------------------------------- | ------------------ |
-| docs/specs/audio-sound-music-upgrades.md | Draft grill record |
+| Feature spec                             | Status          |
+| ---------------------------------------- | --------------- |
+| docs/specs/audio-sound-music-upgrades.md | Ready-for-agent |

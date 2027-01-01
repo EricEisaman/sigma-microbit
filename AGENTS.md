@@ -12,6 +12,8 @@ blanket-pull upstream unless the user explicitly asks.
 - docs/agents/domain.md: how to consume domain docs and ADRs.
 - docs/specs/global.md: product agreement anchor. Feature
   specs must agree with it before ready-for-agent.
+- docs/adr/: architecture decisions. Read ADRs that touch
+  the area before changing specs or implementation.
 - docs/agents/issue-tracker.md: tracker is EricEisaman/sigma-microbit.
 - docs/agents/triage-labels.md: canonical triage label mapping.
 - .agents/skills/ask-matt/SKILL.md: which skill flow fits.
@@ -61,13 +63,16 @@ from root dev, build, or test alone.
   for behavior and interaction, including Dual Emulator
   patterns. It is not code to copy wholesale.
 - Audio, sound, and music upgrades come before radio work.
-  Music Category, Melody, Tone, Tempo, and Sound Level are
-  glossary terms, not loose synonyms.
+  Music Category, Melody, Tone, Tempo, Sound Level, Sound
+  Effect, Speaker, Volume, Sound Pin, Loud Event, Quiet Event,
+  Loud Threshold, Quiet Threshold, Melody Editor, and
+  Sound-Effect Editor are glossary terms, not loose synonyms.
 - Radio work is separate. Radio Code requires a Dual Emulator
   with two Emulator Boards: Same-Code Pair by default, and
   Paired Projects for different code side by side.
-- Never describe Send, Run Device, Transport, or radio paths
-  as verified until a Physical-Device Test passes.
+- Never describe Send, Run Device, Transport, radio, Speaker,
+  microphone, or other hardware paths as verified until a
+  Physical-Device Test passes.
 
 ## Agent workflow
 
@@ -79,10 +84,12 @@ from root dev, build, or test alone.
 - Never file Sigma Microbit issues into upstream trackers.
   The only issue target is EricEisaman/sigma-microbit.
 - Spec compliance pathway: when a feature spec is requested
-  or changed, read docs/specs/global.md, reconcile feature
-  spec with global spec, README, AGENTS, GLOSSARY, domain
-  docs, and do not mark ready-for-agent while conflicts or
-  glossary gaps remain.
+  or changed, read docs/specs/global.md and touching ADRs,
+  reconcile feature spec with global spec, ADRs, README,
+  AGENTS, GLOSSARY, domain docs, and do not mark
+  ready-for-agent while conflicts or glossary gaps remain.
+- Studio architecture is strict MVC and strict event driven,
+  with no timeouts. See ADR 0001 in docs/adr/.
 - grill-me and implement-spec are first-class patterns, not
   optional extras. Use ask-matt when the flow is unclear.
 - Author helper scripts in scripts/ when a step is repeated,
