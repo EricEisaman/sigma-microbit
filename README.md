@@ -98,11 +98,13 @@ leak neighbouring bytes into your program output.
 
 - **Editor**: CodeMirror with Python syntax highlighting and
   micro:bit-aware autocomplete for `main.py`.
-- **Emulator**: run, stop, reset, and mute, with adjustable sensor
-  inputs, before anything touches hardware.
+- **Emulator**: press play on the Emulator Board to run, with
+  stop, reset, and mute controls and adjustable sensor inputs,
+  before anything touches hardware.
 - **Snippets**: insertable Python for Basic, Input, Music, LED,
   Radio, Loops, Logic, Variables, Math, Text, Images, Pins, Serial,
-  Functions, and Lists.
+  Functions, and Lists. Missing imports are added with the usage
+  block, without duplicating imports already present.
 - **Projects**: named projects autosave to browser local storage,
   with new, duplicate, delete, and download.
 - **Panels**: emulator, editor, and terminal each go fullscreen.

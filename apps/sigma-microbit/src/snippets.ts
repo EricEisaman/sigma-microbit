@@ -39,7 +39,20 @@ export const snippetCategories: SnippetCategory[] = [
       s("on shake", 'if accelerometer.was_gesture("shake"):\n    ▮'),
       s("temperature", "temp = temperature()▮"),
       s("light level", "light = display.read_light_level()▮"),
-      s("sound level", "sound = microphone.sound_level()▮"),
+      s("sound level (V2)", "sound = microphone.sound_level()▮"),
+      s("loud event (V2)", "if microphone.was_event(SoundEvent.LOUD):\n    ▮"),
+      s(
+        "quiet event (V2)",
+        "if microphone.was_event(SoundEvent.QUIET):\n    ▮",
+      ),
+      s(
+        "set loud threshold (V2)",
+        "microphone.set_threshold(SoundEvent.LOUD, ▮128)",
+      ),
+      s(
+        "set quiet threshold (V2)",
+        "microphone.set_threshold(SoundEvent.QUIET, ▮64)",
+      ),
       s("compass heading", "heading = compass.heading()▮"),
       s("logo touched", "if pin_logo.is_touched():\n    ▮"),
     ],
@@ -50,10 +63,31 @@ export const snippetCategories: SnippetCategory[] = [
     icon: "♪",
     snippets: [
       s("import music", "import music▮"),
-      s("play melody", "music.play(music.NYAN)▮"),
+      s("play note", 'music.play(["▮a4:4"])'),
+      s("play built-in melody", "music.play(music.NYAN)▮"),
+      s("play melody in background", "music.play(music.NYAN, wait=False)▮"),
+      s(
+        "loop melody in background",
+        "music.play(music.NYAN, wait=False, loop=True)▮",
+      ),
       s("play tone", "music.pitch(▮440, 500)"),
-      s("set tempo", "music.set_tempo(bpm=▮120)"),
+      s("ring tone", "music.pitch(▮440, -1, wait=False)"),
+      s("rest for one beat", 'music.play(["r:4"])▮'),
+      s("get tempo", "ticks, bpm = music.get_tempo()▮"),
+      s("set tempo", "music.set_tempo(ticks=4, bpm=▮120)"),
+      s(
+        "change tempo",
+        "ticks, bpm = music.get_tempo()\nmusic.set_tempo(ticks=ticks, bpm=bpm + ▮20)",
+      ),
+      s("set volume (V2)", "set_volume(▮128)"),
+      s("speaker on (V2)", "speaker.on()▮"),
+      s("speaker off to pin0 (V2)", "speaker.off()▮"),
+      s("set sound pin P1", "sound_pin = pin1▮"),
+      s("play pitch on sound pin", "music.pitch(▮440, 1000, pin=sound_pin)"),
+      s("import audio (V2)", "import audio▮"),
+      s("play sound effect (V2)", "audio.play(Sound.HAPPY)▮"),
       s("stop music", "music.stop()▮"),
+      s("stop all sounds (V2)", "music.stop()\naudio.stop()▮"),
     ],
   },
   {
@@ -214,6 +248,132 @@ export const snippetCategories: SnippetCategory[] = [
   },
 ];
 
+export interface SnippetInsertion {
+  imports: string[];
+  code: string;
+}
+
+const importOrder = [
+  "from microbit import *",
+  "import music",
+  "import audio",
+  "import radio",
+  "from random import randint",
+];
+
+const microbitName = new RegExp(
+  "\\b(display|button_a|button_b|accelerometer|compass|" +
+    "microphone|speaker|SoundEvent|Sound|Image|pin_logo|" +
+    "pin\\d|uart|temperature|sleep|set_volume)\\b",
+);
+
+function hasImport(code: string, importLine: string): boolean {
+  if (importLine === "from microbit import *") {
+    return /^\s*from\s+microbit\s+import\s+\*/m.test(code);
+  }
+  if (importLine === "from random import randint") {
+    return /^\s*from\s+random\s+import\s+.*\brandint\b/m.test(code);
+  }
+  if (importLine.startsWith("from ")) {
+    return code.split("\n").some((line) => line.trim() === importLine);
+  }
+  const moduleName = importLine.replace("import ", "");
+  const pattern = new RegExp("^\\s*import\\s+" + moduleName + "\\b", "m");
+  return pattern.test(code);
+}
+
+function requiredImports(code: string): string[] {
+  const required = new Set<string>();
+  if (microbitName.test(code)) {
+    required.add("from microbit import *");
+  }
+  if (/\bmusic\./.test(code)) required.add("import music");
+  if (/\baudio\./.test(code)) required.add("import audio");
+  if (/\bradio\./.test(code)) required.add("import radio");
+  if (/\brandint\s*\(/.test(code)) {
+    required.add("from random import randint");
+  }
+  return importOrder.filter((line) => required.has(line));
+}
+
+function splitSnippet(snippetCode: string): SnippetInsertion {
+  const imports: string[] = [];
+  const usage: string[] = [];
+  for (const line of snippetCode.split("\n")) {
+    const clean = line.replace("▮", "").trim();
+    if (/^(import\s+\w+|from\s+\w+\s+import\s+.+)$/.test(clean)) {
+      imports.push(clean);
+    } else {
+      usage.push(line);
+    }
+  }
+  return { imports, code: usage.join("\n").trim() };
+}
+
+export function planSnippetInsertion(
+  currentCode: string,
+  snippetCode: string,
+): SnippetInsertion {
+  const split = splitSnippet(snippetCode);
+  let code = split.code;
+  const needsSoundPin =
+    /\bsound_pin\b/.test(code) &&
+    !/^\s*sound_pin\s*=/m.test(currentCode) &&
+    !/^\s*sound_pin\s*=/m.test(code);
+  if (needsSoundPin) {
+    code = "sound_pin = pin1\n" + code;
+  }
+  const required = new Set([...split.imports, ...requiredImports(code)]);
+  const imports = importOrder.filter(
+    (line) => required.has(line) && !hasImport(currentCode, line),
+  );
+  for (const line of split.imports) {
+    if (!importOrder.includes(line) && !hasImport(currentCode, line)) {
+      imports.push(line);
+    }
+  }
+  return { imports, code };
+}
+
+export function previewSnippetCode(snippetCode: string): string {
+  const plan = planSnippetInsertion("", snippetCode);
+  return [...plan.imports, plan.code]
+    .filter((part) => part.length > 0)
+    .join("\n")
+    .replace("▮", "");
+}
+
+export function importInsertion(
+  currentCode: string,
+  imports: string[],
+): { from: number; text: string } {
+  if (imports.length === 0) {
+    return { from: 0, text: "" };
+  }
+  const lines = currentCode.split("\n");
+  let offset = 0;
+  let insertFrom = 0;
+  let foundImport = false;
+  for (const line of lines) {
+    const clean = line.trim();
+    if (/^(import\s+\w+|from\s+\w+\s+import\s+.+)$/.test(clean)) {
+      foundImport = true;
+      insertFrom = offset + line.length;
+    } else if (clean.length > 0 && !clean.startsWith("#")) {
+      break;
+    }
+    offset += line.length + 1;
+  }
+  if (foundImport) {
+    return {
+      from: insertFrom,
+      text: "\n" + imports.join("\n"),
+    };
+  }
+  const separator = currentCode.trim().length > 0 ? "\n\n" : "\n";
+  return { from: 0, text: imports.join("\n") + separator };
+}
+
 export function createSnippetPanel(
   parent: HTMLElement,
   onInsert: (code: string, inline: boolean) => void,
@@ -250,7 +410,7 @@ export function createSnippetPanel(
       ? category.name + " · " + snippet.label
       : snippet.label;
     const code = document.createElement("code");
-    code.textContent = snippet.code.replace("▮", "");
+    code.textContent = previewSnippetCode(snippet.code);
     button.append(label, code);
     button.addEventListener("click", () => {
       onInsert(snippet.code, Boolean(snippet.inline));

@@ -18,7 +18,7 @@ export interface EmulatorEvents {
 }
 
 export interface Emulator {
-  flash: (code: string) => void;
+  focus: () => void;
   stop: () => void;
   reset: () => void;
   setMuted: (muted: boolean) => void;
@@ -62,7 +62,8 @@ export function createEmulator(
   parent.append(iframe);
 
   let ready = false;
-  let pendingCode: string | undefined;
+  let muted = false;
+  let started = false;
   const readyTimer = window.setTimeout(() => {
     if (!ready) {
       events.onError(
@@ -77,7 +78,6 @@ export function createEmulator(
 
   const flash = (code: string) => {
     if (!ready) {
-      pendingCode = code;
       events.onStatus("Emulator loading...");
       return;
     }
@@ -87,7 +87,7 @@ export function createEmulator(
         "main.py": new TextEncoder().encode(code),
       },
     });
-    events.onStatus("Running in emulator");
+    events.onStatus("Running on Emulator Board");
   };
 
   window.addEventListener("message", (event) => {
@@ -109,21 +109,18 @@ export function createEmulator(
     switch (data.kind) {
       case "ready": {
         ready = true;
+        post({ kind: muted ? "mute" : "unmute" });
         window.clearTimeout(readyTimer);
-        events.onStatus("Emulator ready");
+        events.onStatus("Press play on the micro:bit");
         events.onReady(
           data.state && typeof data.state === "object"
             ? (data.state as SimulatorState)
             : {},
         );
-        if (pendingCode !== undefined) {
-          const code = pendingCode;
-          pendingCode = undefined;
-          flash(code);
-        }
         break;
       }
       case "request_flash":
+        started = true;
         events.onRunRequest();
         flash(events.getCode());
         break;
@@ -146,17 +143,28 @@ export function createEmulator(
   });
 
   return {
-    flash,
+    focus: () => iframe.focus(),
     stop: () => {
+      if (!started) {
+        events.onStatus("Press play on the micro:bit");
+        return;
+      }
       post({ kind: "stop" });
-      events.onStatus("Emulator stopped");
+      events.onStatus("Press play on the micro:bit");
     },
     reset: () => {
+      if (!started) {
+        events.onStatus("Press play on the micro:bit");
+        return;
+      }
       post({ kind: "reset" });
       events.onStatus("Emulator reset");
     },
-    setMuted: (muted) => {
-      post({ kind: muted ? "mute" : "unmute" });
+    setMuted: (nextMuted) => {
+      muted = nextMuted;
+      if (ready) {
+        post({ kind: muted ? "mute" : "unmute" });
+      }
     },
     sendSerial: (data) => {
       post({ kind: "serial_input", data });

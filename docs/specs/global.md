@@ -44,6 +44,8 @@ Silent drift is not allowed.
   MicroPython.
 - Advanced controls may exist, but they should not block first
   success.
+- Snippet insertion brings missing imports and the usage block.
+  Imports already present are not duplicated.
 - Student code is not silently rewritten. Fallbacks, Transport
   choice, runtime refusal, and hardware limits are explicit.
 - USB and Bluetooth are explicit Transport choices, not a
@@ -52,6 +54,9 @@ Silent drift is not allowed.
   gate. Mismatch refuses and writes nothing.
 - USB is the explicit full flash and recovery path.
 - Audio, sound, and music upgrades come before radio work.
+- Emulator code starts only from the Emulator Board play button.
+  Studio sends code only in response to that play request, so
+  Emulator sound is created from the student's user event.
 - Radio work is separate and requires Dual Emulator behavior.
 - Never describe Send, Run Device, Transport, radio, Speaker,
   microphone, or other hardware paths as verified until a

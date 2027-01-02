@@ -18,8 +18,8 @@ Branch: feature/audio-sound-music-upgrades
 5. Beginner-first guided editors. Starter content, preview
    before insert, plain labels, safe defaults, readable
    generated MicroPython, advanced controls collapsed.
-6. Default loaded demo plays locked demo Melody once on Run, in
-   background.
+6. Default loaded demo plays locked demo Melody once when the
+   student presses play on the Emulator Board, in background.
 7. V2-first hardware baseline with V1 graceful degradation.
 8. Connected V1 detection guides student. Studio labels
    V2-only authoring actions and warns before Send or Run
@@ -45,6 +45,13 @@ Branch: feature/audio-sound-music-upgrades
 15. Parity matrix uses structured entry per capability with
     labeled fields. Emulator Board is audible and V2-like,
     with explicit V1 divergence guidance.
+16. Emulator Board play button is the only Emulator Run surface.
+    Studio sends code only in response to the board play request,
+    so Emulator audio context is pre-created by that user event.
+    Studio Stop, Reset, and Emulator Mute remain external controls.
+17. Snippet insertion brings missing imports and the usage block.
+    Imports already present are not duplicated, so a Music or
+    audio Snippet works in code that lacks its import.
 
 ## Current evidence
 
@@ -98,14 +105,21 @@ hardware.
 
     import music
     demo_melody = [
-        "a4:2", "b4:2", "d5:2", "b4:2",
-        "f#5:3", "f#5:2", "e5:4",
-        "a4:2", "b4:2", "d5:2", "b4:2",
-        "e5:3", "e5:2", "d5:2", "c#5:2",
-        "b4:4",
-        "a4:2", "b4:2", "d5:2", "b4:2",
-        "d5:4", "e5:2", "c#5:2", "a4:4",
-        "a4:2", "e5:2", "d5:4",
+        # Never gonna give you up (pickups + 1 full bar = 20 units)
+        "a4:1", "b4:1", "d5:1", "b4:1",
+        "f#5:3", "f#5:3", "e5:6",
+        "a4:1", "b4:1", "d5:1", "b4:1",
+
+        # Never gonna let you down (1 full bar = 16 units)
+        "e5:3", "e5:3", "d5:2", "c#5:1", "b4:3",
+        "a4:1", "b4:1", "d5:1", "b4:1",
+
+        # Never gonna run around and (1 full bar = 16 units)
+        "d5:4", "e5:2", "c#5:3", "b4:1", "a4:2",
+        "a4:2", "e5:2",
+
+        # desert you (1 full bar = 16 units)
+        "d5:8", "r:8",
     ]
     music.set_tempo(ticks=4, bpm=120)
     music.play(demo_melody, wait=False)

@@ -30,7 +30,8 @@ _Avoid_: current file, open document
 
 **Snippet**:
 Labeled insertable MicroPython fragment, optionally inline, grouped in a
-**Snippet Category**.
+**Snippet Category**. Insertion adds missing imports with the usage
+block and does not duplicate imports already present.
 _Avoid_: template, example, block
 
 **Snippet Category**:
@@ -120,7 +121,8 @@ _Avoid_: simulator, preview, virtual micro:bit
 
 **Emulator Board**:
 One simulated micro:bit instance inside the **Emulator**, with its own
-display, inputs, sensors, serial stream, and sound.
+display, inputs, sensors, serial stream, and sound. Its play button
+starts the current code.
 _Avoid_: virtual board, simulator instance, device
 
 **Emulator Mute**:
