@@ -14,25 +14,8 @@ import {
   projectDownloadName,
 } from "./projects";
 import { createSnippetPanel } from "./snippets";
+import { starterCode } from "./starter-code";
 import { createSerialTerminal } from "./terminal";
-
-const starterCode = `from microbit import *
-
-display.scroll("Sigma")
-
-while True:
-    if button_a.is_pressed():
-        display.show(Image.HAPPY)
-    elif button_b.is_pressed():
-        display.show(Image.SAD)
-    sleep(50)
-`;
-
-const blankCode = `from microbit import *
-
-while True:
-    sleep(50)
-`;
 
 const lt = String.fromCharCode(60);
 const expandIcon =
@@ -107,7 +90,7 @@ app.innerHTML = `
     </section>
     <section class="sidebar-section shortcuts">
       <h2>Shortcuts</h2>
-      <p><kbd>Ctrl</kbd> + <kbd>Enter</kbd> run emulator</p>
+      <p><kbd>Ctrl</kbd> + <kbd>Enter</kbd> go to Emulator play</p>
       <p><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>Enter</kbd> run in REPL</p>
       <p><kbd>Ctrl</kbd> + <kbd>Shift</kbd> + <kbd>S</kbd> send to micro:bit</p>
       <p><kbd>Ctrl</kbd> + <kbd>S</kbd> download project</p>
@@ -121,10 +104,9 @@ app.innerHTML = `
           <div class="panel-title">Emulator</div>
           <span id="emulatorStatus" class="panel-meta">Loading...</span>
           <div class="spacer"></div>
-          <button id="runEmulatorBtn" class="button button-small button-primary" type="button">Run</button>
           <button id="stopEmulatorBtn" class="button button-small" type="button">Stop</button>
           <button id="resetEmulatorBtn" class="button button-small" type="button">Reset</button>
-          <button id="muteEmulatorBtn" class="button button-small" type="button">Mute</button>
+          <button id="muteEmulatorBtn" class="button button-small" type="button" aria-pressed="false">Mute</button>
           <button class="icon-button" type="button" data-fullscreen-target="emulatorPanel" aria-label="Fullscreen emulator" title="Fullscreen emulator">${expandIcon}</button>
         </header>
         <div id="emulatorHost" class="emulator-host"></div>
@@ -203,7 +185,6 @@ const newProjectBtn = byId<HTMLButtonElement>("newProjectBtn");
 const duplicateProjectBtn = byId<HTMLButtonElement>("duplicateProjectBtn");
 const deleteProjectBtn = byId<HTMLButtonElement>("deleteProjectBtn");
 const emulatorStatus = byId<HTMLSpanElement>("emulatorStatus");
-const runEmulatorBtn = byId<HTMLButtonElement>("runEmulatorBtn");
 const stopEmulatorBtn = byId<HTMLButtonElement>("stopEmulatorBtn");
 const resetEmulatorBtn = byId<HTMLButtonElement>("resetEmulatorBtn");
 const muteEmulatorBtn = byId<HTMLButtonElement>("muteEmulatorBtn");
@@ -521,6 +502,7 @@ runtime.emulator = createEmulator(byId<HTMLDivElement>("emulatorHost"), {
   onRunRequest: () => {
     setTerminalTarget("emulator");
     terminal.write("\r\n[emulator run]\r\n");
+    showMessage("Running in the emulator.");
   },
   getCode: () => editor.getCode(),
 });
@@ -581,7 +563,7 @@ projectName.addEventListener("change", () => {
 newProjectBtn.addEventListener("click", () => {
   const project = createProject(
     uniqueProjectName("Untitled project"),
-    blankCode,
+    starterCode,
   );
   projectStore.projects.push(project);
   switchProject(project.id);
@@ -682,11 +664,11 @@ connectBtn.addEventListener("click", () => {
   });
 });
 
-function runEmulator(): void {
+function promptEmulatorPlay(): void {
   setTerminalTarget("emulator");
-  terminal.write("\r\n[emulator run]\r\n");
-  runtime.emulator?.flash(editor.getCode());
-  showMessage("Running in the emulator.");
+  runtime.emulator?.focus();
+  emulatorStatus.textContent = "Press play on the micro:bit";
+  showMessage("Press play on the Emulator Board to run.");
 }
 
 function runDevice(): void {
@@ -761,13 +743,13 @@ function sendDevice(): void {
   });
 }
 
-runEmulatorBtn.addEventListener("click", runEmulator);
 stopEmulatorBtn.addEventListener("click", () => runtime.emulator?.stop());
 resetEmulatorBtn.addEventListener("click", () => runtime.emulator?.reset());
 muteEmulatorBtn.addEventListener("click", () => {
   emulatorMuted = !emulatorMuted;
   runtime.emulator?.setMuted(emulatorMuted);
   muteEmulatorBtn.textContent = emulatorMuted ? "Unmute" : "Mute";
+  muteEmulatorBtn.setAttribute("aria-pressed", String(emulatorMuted));
 });
 
 runBtn.addEventListener("click", runDevice);
@@ -866,7 +848,7 @@ document.addEventListener("keydown", (event) => {
     if (event.shiftKey) {
       runDevice();
     } else {
-      runEmulator();
+      promptEmulatorPlay();
     }
   }
   if (

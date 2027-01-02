@@ -30,7 +30,8 @@ _Avoid_: current file, open document
 
 **Snippet**:
 Labeled insertable MicroPython fragment, optionally inline, grouped in a
-**Snippet Category**.
+**Snippet Category**. Insertion adds missing imports with the usage
+block and does not duplicate imports already present.
 _Avoid_: template, example, block
 
 **Snippet Category**:
@@ -39,8 +40,8 @@ Named, colored, icon-labeled group of **Snippet** entries in the
 _Avoid_: folder, library, palette
 
 **Music Category**:
-**Snippet Category** for MicroPython `music` playback: import music,
-play melody, play tone, set tempo, and stop music.
+**Snippet Category** for MicroPython playback: **Melody**, **Tone**,
+**Sound Effect**, **Tempo**, **Volume**, **Speaker**, **Sound Pin**.
 _Avoid_: Audio category, Sound category, Songs
 
 **Melody**:
@@ -51,7 +52,7 @@ _Avoid_: song, tune, track
 **Tone**:
 Single pitched sound played with `music.pitch` for a frequency and
 duration.
-_Avoid_: beep, sound effect
+_Avoid_: beep
 
 **Tempo**:
 Playback speed for **Melody** timing, set in beats per minute with
@@ -63,6 +64,56 @@ Microphone input reading from `microphone.sound_level`, grouped under
 Input rather than the **Music Category**.
 _Avoid_: volume, loudness, audio level
 
+**Sound Effect**:
+Built-in or composed expressive sound played through `audio.play`,
+distinct from **Melody** and **Tone**.
+_Avoid_: beep, jingle, sound expression
+
+**Speaker**:
+Built-in V2 sound output controlled by `speaker.on` and
+`speaker.off`, distinct from **Emulator Mute**.
+_Avoid_: buzzer, volume, mute
+
+**Volume**:
+V2 output loudness setting from 0 to 255, set with `set_volume`,
+distinct from **Sound Level** input.
+_Avoid_: loudness, sound level, mute
+
+**Sound Pin**:
+Selected P0, P1, or P2 edge pin carrying playback output, passed
+as the `pin` argument in generated code.
+_Avoid_: pitch pin, pin output
+
+**Loud Event**:
+Microphone transition from quiet to loud when **Sound Level**
+crosses **Loud Threshold** upward.
+_Avoid_: loud sound handler, clap event
+
+**Quiet Event**:
+Microphone transition from loud to quiet when **Sound Level**
+crosses **Quiet Threshold** downward.
+_Avoid_: quiet sound handler, silence event
+
+**Loud Threshold**:
+**Sound Level** boundary for **Loud Event**, set with
+`microphone.set_threshold` for `SoundEvent.LOUD`.
+_Avoid_: sensitivity, trigger level
+
+**Quiet Threshold**:
+**Sound Level** boundary for **Quiet Event**, set with
+`microphone.set_threshold` for `SoundEvent.QUIET`.
+_Avoid_: sensitivity, trigger level
+
+**Melody Editor**:
+Guided **Studio** surface for composing a **Melody** note sequence
+with preview before insert.
+_Avoid_: melody maker, song editor
+
+**Sound-Effect Editor**:
+Guided **Studio** surface for composing a custom **Sound Effect**
+with plain controls and preview before insert.
+_Avoid_: sound expression editor, synth
+
 **Emulator**:
 Studio system that runs one **Emulator Board** now and a
 **Dual Emulator** pair when **Radio Code** is tested.
@@ -70,7 +121,8 @@ _Avoid_: simulator, preview, virtual micro:bit
 
 **Emulator Board**:
 One simulated micro:bit instance inside the **Emulator**, with its own
-display, inputs, sensors, serial stream, and sound.
+display, inputs, sensors, serial stream, and sound. Its play button
+starts the current code.
 _Avoid_: virtual board, simulator instance, device
 
 **Emulator Mute**:

@@ -8,6 +8,7 @@ import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
 import { EditorView } from "@codemirror/view";
 import { tags as t } from "@lezer/highlight";
 import { basicSetup } from "codemirror";
+import { importInsertion, planSnippetInsertion } from "./snippets";
 
 export interface CodeEditor {
   getCode: () => string;
@@ -43,15 +44,47 @@ const completions: Completion[] = [
     type: "snippet",
     detail: "micro:bit",
   }),
+  snippetCompletion("import music\n${}", {
+    label: "import music",
+    type: "snippet",
+    detail: "music",
+  }),
+  snippetCompletion("import audio\n${}", {
+    label: "import audio",
+    type: "snippet",
+    detail: "micro:bit V2",
+  }),
   { label: "display", type: "variable", detail: "micro:bit" },
   { label: "button_a", type: "variable", detail: "micro:bit" },
   { label: "button_b", type: "variable", detail: "micro:bit" },
   { label: "accelerometer", type: "variable", detail: "micro:bit" },
   { label: "compass", type: "variable", detail: "micro:bit" },
+  { label: "microphone", type: "variable", detail: "micro:bit V2" },
+  { label: "speaker", type: "variable", detail: "micro:bit V2" },
+  { label: "music", type: "variable", detail: "micro:bit" },
+  { label: "audio", type: "variable", detail: "micro:bit V2" },
+  { label: "Sound", type: "class", detail: "micro:bit V2" },
+  { label: "SoundEvent", type: "class", detail: "micro:bit V2" },
   { label: "Image", type: "class", detail: "micro:bit" },
   { label: "Image.HAPPY", type: "constant", detail: "micro:bit" },
   { label: "Image.SAD", type: "constant", detail: "micro:bit" },
   { label: "Image.HEART", type: "constant", detail: "micro:bit" },
+  { label: "SoundEvent.LOUD", type: "constant", detail: "micro:bit V2" },
+  { label: "SoundEvent.QUIET", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.GIGGLE", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.HAPPY", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.HELLO", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.MYSTERIOUS", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.SAD", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.SLIDE", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.SOARING", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.SPRING", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.TWINKLE", type: "constant", detail: "micro:bit V2" },
+  { label: "Sound.YAWN", type: "constant", detail: "micro:bit V2" },
+  { label: "music.NYAN", type: "constant", detail: "melody" },
+  { label: "music.ODE", type: "constant", detail: "melody" },
+  { label: "music.BIRTHDAY", type: "constant", detail: "melody" },
+  { label: "music.ENTERTAINER", type: "constant", detail: "melody" },
   fn("sleep"),
   fn("running_time"),
   fn("display.scroll"),
@@ -69,6 +102,21 @@ const completions: Completion[] = [
   fn("accelerometer.current_gesture"),
   fn("compass.heading"),
   fn("compass.calibrate"),
+  fn("microphone.sound_level", "micro:bit V2"),
+  fn("microphone.was_event", "micro:bit V2"),
+  fn("microphone.current_event", "micro:bit V2"),
+  fn("microphone.set_threshold", "micro:bit V2"),
+  fn("speaker.on", "micro:bit V2"),
+  fn("speaker.off", "micro:bit V2"),
+  fn("set_volume", "micro:bit V2"),
+  fn("music.play"),
+  fn("music.pitch"),
+  fn("music.stop"),
+  fn("music.set_tempo"),
+  fn("music.get_tempo"),
+  fn("audio.play", "micro:bit V2"),
+  fn("audio.stop", "micro:bit V2"),
+  fn("audio.is_playing", "micro:bit V2"),
   fn("pin0.read_analog"),
   fn("pin0.write_analog"),
   fn("pin0.read_digital"),
@@ -193,7 +241,8 @@ export function createCodeEditor(
       const indent = line.text.match(/^\s*/)?.[0] ?? "";
       const beforeCursor = line.text.slice(0, selection.from - line.from);
       const afterCursor = line.text.slice(selection.to - line.from);
-      let text = snippet.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
+      const plan = planSnippetInsertion(view.state.doc.toString(), snippet);
+      let text = plan.code.replace(/\r\n/g, "\n").replace(/\r/g, "\n");
       if (!inline) {
         text = text
           .split("\n")
@@ -218,13 +267,49 @@ export function createCodeEditor(
       ) {
         text = text + "\n";
       }
+      const importChange = importInsertion(
+        view.state.doc.toString(),
+        plan.imports,
+      );
+      const prefixImports =
+        !inline &&
+        plan.code.length > 0 &&
+        importChange.text.length > 0 &&
+        importChange.from >= replaceFrom;
+      if (prefixImports && text.startsWith("\n")) {
+        text = "\n" + plan.imports.join("\n") + "\n" + text.slice(1);
+      } else if (prefixImports) {
+        text = plan.imports.join("\n") + "\n" + text;
+      }
       const markerIndex = text.indexOf("▮");
       const insertText = text.replace("▮", "");
       const cursor =
         replaceFrom + (markerIndex >= 0 ? markerIndex : insertText.length);
+      const usageChange =
+        plan.code.length > 0
+          ? { from: replaceFrom, to: selection.to, insert: insertText }
+          : { from: selection.from, to: selection.from, insert: "" };
+      const separateImport = !prefixImports && importChange.text.length > 0;
+      const importDispatch = {
+        from: importChange.from,
+        insert: importChange.text,
+      };
+      const anchor =
+        plan.code.length === 0
+          ? selection.from +
+            (separateImport && importChange.from <= selection.from
+              ? importChange.text.length
+              : 0)
+          : separateImport && importChange.from < replaceFrom
+            ? cursor + importChange.text.length
+            : cursor;
       view.dispatch({
-        changes: { from: replaceFrom, to: selection.to, insert: insertText },
-        selection: { anchor: cursor },
+        changes: separateImport
+          ? [importDispatch, usageChange].sort(
+              (first, second) => first.from - second.from,
+            )
+          : [usageChange],
+        selection: { anchor },
         scrollIntoView: true,
       });
       view.focus();

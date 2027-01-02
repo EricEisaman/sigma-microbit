@@ -7,10 +7,13 @@ domain documentation when exploring the codebase.
 
 - GLOSSARY.md at the repo root. It is the single-context
   glossary for Studio, connection, sending, and running.
-- docs/adr/ if present: ADRs that touch the area. If absent,
-  proceed silently and create decisions lazily.
+- docs/adr/: ADRs that touch the area. Read them before
+  changing specs or implementation.
 - AGENTS.md for surfaces, commands, and upstream boundary.
 - docs/agents/issue-tracker.md before specs or tickets.
+- docs/specs/global.md before feature specs. Feature specs
+  must agree with global spec and touching ADRs before
+  ready-for-agent.
 
 There is no GLOSSARY-MAP.md and no multi-context split. Do
 not invent contexts for apps/demo or the retained library.
@@ -23,6 +26,7 @@ GLOSSARY.md
 AGENTS.md
 docs/adr/ decisions, when they exist
 docs/agents/ tracker, labels, domain consumption
+docs/specs/ global spec and feature specs
 apps/sigma-microbit/ Studio, default product surface
 packages/microbit-connection/ retained upstream library
 
@@ -32,8 +36,11 @@ When output names a domain concept in an issue, spec, test,
 refactor, or report, use the GLOSSARY.md term exactly. Do
 not drift to synonyms the glossary avoids. Load-bearing
 terms include Studio, Project, Snippet Category, Music
-Category, Melody, Tone, Tempo, Sound Level, Emulator, Dual
-Emulator, Radio Code, Radio Group, and Radio Message.
+Category, Melody, Tone, Tempo, Sound Level, Sound Effect,
+Speaker, Volume, Sound Pin, Loud Event, Quiet Event, Loud
+Threshold, Quiet Threshold, Melody Editor, Sound-Effect
+Editor, Emulator, Dual Emulator, Radio Code, Radio Group,
+and Radio Message.
 
 More load-bearing terms: Same-Code Pair, Paired Projects,
 MakeCode Reference, Transport, Device Core, Send, Run Device,
@@ -62,3 +69,10 @@ decision, then state why reopening may be worth it.
 
 Example shape: Contradicts ADR-0007, but worth reopening
 because the Studio surface changed the constraint.
+
+## Flag spec conflicts
+
+If feature spec conflicts with docs/specs/global.md or a
+touching ADR, surface conflict explicitly and reconcile
+global spec, feature spec, ADRs, README, AGENTS, GLOSSARY,
+and domain docs before ready-for-agent.

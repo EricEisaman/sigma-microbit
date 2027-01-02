@@ -98,11 +98,13 @@ leak neighbouring bytes into your program output.
 
 - **Editor**: CodeMirror with Python syntax highlighting and
   micro:bit-aware autocomplete for `main.py`.
-- **Emulator**: run, stop, reset, and mute, with adjustable sensor
-  inputs, before anything touches hardware.
+- **Emulator**: press play on the Emulator Board to run, with
+  stop, reset, and mute controls and adjustable sensor inputs,
+  before anything touches hardware.
 - **Snippets**: insertable Python for Basic, Input, Music, LED,
   Radio, Loops, Logic, Variables, Math, Text, Images, Pins, Serial,
-  Functions, and Lists.
+  Functions, and Lists. Missing imports are added with the usage
+  block, without duplicating imports already present.
 - **Projects**: named projects autosave to browser local storage,
   with new, duplicate, delete, and download.
 - **Panels**: emulator, editor, and terminal each go fullscreen.
@@ -155,7 +157,7 @@ requires a secure context, so use `localhost` or HTTPS.
 
 ```bash
 npm ci
-npm run dev --workspace sigma-microbit-studio
+npm run dev:sigma-microbit
 ```
 
 Open <http://localhost:5173>, write Python, run it in the emulator,
@@ -261,6 +263,9 @@ packages/
       flashing-partial.ts       partial-flash packet flow
 docs/
   assets/                  README banner and media
+  agents/                  agent workflow and domain docs
+  specs/                   global spec and feature specs
+  adr/                     architecture decision records
 hex-files/                 bundled MicroPython hex files for V1 and V2
 ```
 
@@ -270,7 +275,7 @@ hex-files/                 bundled MicroPython hex files for V1 and V2
 npm ci
 
 # Studio
-npm run dev --workspace sigma-microbit-studio
+npm run dev:sigma-microbit
 npm run test --workspace sigma-microbit-studio
 npm run typecheck --workspace sigma-microbit-studio
 npm run build --workspace sigma-microbit-studio
